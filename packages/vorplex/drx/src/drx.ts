@@ -60,25 +60,28 @@ export class DRX {
     private static async resolve(drx: string, read: DrxImport, url?: string): Promise<DrxDocumentState> {
         const resolveImports = async (drx: string, base: string): Promise<Document> => {
             const dom = new DOMParser().parseFromString(drx, 'text/html');
-            for (const element of Array.from(dom.body.querySelectorAll('x-import'))) {
-                const src = DrxDom.getRequiredAttribute(element, 'src');
-                const path = $Path.join(base, src);
-                const data = await read(DrxDocument.locate(path, url));
-                const content = await DRX.readText(data) ?? '';
-                if (path.endsWith('.ts')) {
-                    const script = dom.createElement('script');
-                    script.setAttribute('type', 'application/typescript');
-                    script.textContent = content;
-                    element.replaceWith(script);
-                } else if (path.endsWith('.css')) {
-                    const style = dom.createElement('style');
-                    style.textContent = content;
-                    element.replaceWith(style);
-                } else {
-                    const nested = await resolveImports(content, path.includes('/') ? $Path.getDirectory(path) : '');
-                    element.replaceWith(...Array.from(nested.body.childNodes));
-                }
-            }
+            const imports = Array
+                .from(dom.body.querySelectorAll('x-import'))
+                .map(async element => {
+                    const src = DrxDom.getRequiredAttribute(element, 'src');
+                    const path = $Path.join(base, src);
+                    const data = await read(DrxDocument.locate(path, url));
+                    const content = await DRX.readText(data) ?? '';
+                    if (path.endsWith('.ts')) {
+                        const script = dom.createElement('script');
+                        script.setAttribute('type', 'application/typescript');
+                        script.textContent = content;
+                        element.replaceWith(script);
+                    } else if (path.endsWith('.css')) {
+                        const style = dom.createElement('style');
+                        style.textContent = content;
+                        element.replaceWith(style);
+                    } else {
+                        const nested = await resolveImports(content, path.includes('/') ? $Path.getDirectory(path) : '');
+                        element.replaceWith(...Array.from(nested.body.childNodes));
+                    }
+                });
+            await Promise.all(imports);
             for (const element of Array.from(dom.body.children)) {
                 if (!element.hasAttribute('x-base')) element.setAttribute('x-base', base);
             }
@@ -97,14 +100,16 @@ export class DRX {
             .values(state.assets)
             .map(asset => DrxAsset.getFilePath(asset))
             .filter(path => path !== undefined);
-        for (const path of assetPaths) {
+        const loadAssetContents = assetPaths.map(async path => {
+            const located = DrxDocument.locate(path, url);
             try {
-                const content = await read(DrxDocument.locate(path, url));
-                if (content !== undefined) state.files[DrxDocument.locate(path, url)] = DrxAsset.createUrl(content, $MimeType.fromPath(path));
+                const content = await read(located);
+                state.files[located] = DrxAsset.createUrl(content, $MimeType.fromPath(path));
             } catch {
-                continue;
+                return;
             }
-        }
+        });
+        await Promise.all(loadAssetContents);
         return state;
     }
 
