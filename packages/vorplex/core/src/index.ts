@@ -24,6 +24,7 @@ export * from './modules/color/rgb.interface';
 export * from './modules/compression/compression.util';
 export * from './modules/context/context';
 export * from './modules/date/date.util';
+export * from './modules/debouncer/debouncer';
 export * from './modules/enum/enum.util';
 export * from './modules/hash/hash.util';
 export * from './modules/id/id.util';
