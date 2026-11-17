@@ -47,14 +47,14 @@ export type JsDelivrStorageDefinition = {
     }
 };
 
-export const JsDelivr = {
+export class JsDelivr {
 
-    url: 'https://cdn.jsdelivr.net/npm' as const,
-    dataUrl: 'https://data.jsdelivr.com/v1/packages/npm' as const,
-    resolveUrl: 'https://data.jsdelivr.com/v1/package/resolve/npm' as const,
-    cache: new IndexedDbStorage<JsDelivrStorageDefinition>() as StorageProvider<JsDelivrStorageDefinition>,
+    public static readonly url = 'https://cdn.jsdelivr.net/npm' as const;
+    public static readonly dataUrl = 'https://data.jsdelivr.com/v1/packages/npm' as const;
+    public static readonly resolveUrl = 'https://data.jsdelivr.com/v1/package/resolve/npm' as const;
+    public static cache: StorageProvider<JsDelivrStorageDefinition> = new IndexedDbStorage<JsDelivrStorageDefinition>();
 
-    async resolveVersion(name: string, semanticVersion?: string) {
+    public static async resolveVersion(name: string, semanticVersion?: string) {
         semanticVersion ??= 'latest';
         const key = PackageVersionCacheKey({ name, version: semanticVersion });
         const cached = await JsDelivr.cache.get('jsdelivr', 'package-version', key);
@@ -65,9 +65,9 @@ export const JsDelivr = {
         const data = (await response.json()) as { version: string };
         await JsDelivr.cache.set('jsdelivr', 'package-version', key, data.version);
         return data.version;
-    },
+    }
 
-    async getPackageVersions(name: string): Promise<string[]> {
+    public static async getPackageVersions(name: string): Promise<string[]> {
         const url = $Path.join(JsDelivr.dataUrl, name);
         const response = await fetch(url);
         if (!response.ok) throw new Error(`Failed to fetch package "${name}" versions. ${response.statusText}`);
@@ -75,9 +75,9 @@ export const JsDelivr = {
             versions: { version: string }[];
         };
         return data.versions.map((version) => version.version);
-    },
+    }
 
-    async getData(name: string, semanticVersion?: string): Promise<JsDelivrData> {
+    public static async getData(name: string, semanticVersion?: string): Promise<JsDelivrData> {
         const version = await JsDelivr.resolveVersion(name, semanticVersion);
         const key = PackageVersionCacheKey({ name, version });
         const cached = await JsDelivr.cache.get('jsdelivr', 'data', key);
@@ -88,9 +88,9 @@ export const JsDelivr = {
         const data = await response.json();
         await JsDelivr.cache.set('jsdelivr', 'data', key, data);
         return data;
-    },
+    }
 
-    async getFilePaths(name: string, semanticVersion?: string, regex?: RegExp): Promise<string[]> {
+    public static async getFilePaths(name: string, semanticVersion?: string, regex?: RegExp): Promise<string[]> {
         const version = await JsDelivr.resolveVersion(name, semanticVersion);
         const metadata = await JsDelivr.getData(name, version);
         function getFiles(target: { files: JsDelivrFileEntry[] }, path: string) {
@@ -103,9 +103,9 @@ export const JsDelivr = {
             return files;
         }
         return getFiles(metadata, '/');
-    },
+    }
 
-    async resolveFilePath(name: string, semanticVersion: string, path: string): Promise<string> {
+    public static async resolveFilePath(name: string, semanticVersion: string, path: string): Promise<string> {
         const version = await JsDelivr.resolveVersion(name, semanticVersion);
         const key = PackageFileCacheKey({ name, version, path });
         const cached = await JsDelivr.cache.get('jsdelivr', 'file-path', key);
@@ -120,9 +120,9 @@ export const JsDelivr = {
         const resolved = paths.sort((a, b) => getPathPriority(b) - getPathPriority(a))[0];
         if (resolved) await JsDelivr.cache.set('jsdelivr', 'file-path', key, resolved);
         return resolved;
-    },
+    }
 
-    async getFile(name: string, semanticVersion?: string, path?: string): Promise<PackageFile> {
+    public static async getFile(name: string, semanticVersion?: string, path?: string): Promise<PackageFile> {
         const resolvedVersion = await JsDelivr.resolveVersion(name, semanticVersion);
         const resolvedPath = path ? await JsDelivr.resolveFilePath(name, resolvedVersion, path) : null;
         if (path && !resolvedPath) throw new Error(`Failed to resolve path "${path}" from package "${name}" version "${semanticVersion}". Not Found.`);
@@ -142,9 +142,9 @@ export const JsDelivr = {
         };
         await JsDelivr.cache.set('jsdelivr', 'file', key, file);
         return file;
-    },
+    }
 
-    async getPackageJson(name: string, semanticVersion?: string): Promise<PackageJson> {
+    public static async getPackageJson(name: string, semanticVersion?: string): Promise<PackageJson> {
         const version = await JsDelivr.resolveVersion(name, semanticVersion);
         const key = PackageVersionCacheKey({ name, version });
         const cached = await JsDelivr.cache.get('jsdelivr', 'package-json', key);
@@ -153,13 +153,13 @@ export const JsDelivr = {
         const packageJson = JSON.parse(content);
         await JsDelivr.cache.set('jsdelivr', 'package-json', key, packageJson);
         return packageJson;
-    },
+    }
 
-    parseUrl(url: string): PackageImport {
+    public static parseUrl(url: string): PackageImport {
         return url.match(/https:\/\/cdn\.jsdelivr\.net\/npm\/(?<name>@?[^@]+)(?:@(?<version>[^/]+))?(?:\/(?<path>.*))?/)?.groups as any;
-    },
+    }
 
-    async resolveImportFilePath(packageName: string, semanticVersion?: string, subpath?: string): Promise<string> {
+    public static async resolveImportFilePath(packageName: string, semanticVersion?: string, subpath?: string): Promise<string> {
         const version = await JsDelivr.resolveVersion(packageName, semanticVersion);
         const key = PackageFileCacheKey({ name: packageName, version, path: subpath ?? '' });
         const cached = await JsDelivr.cache.get('jsdelivr', 'file-path', key);

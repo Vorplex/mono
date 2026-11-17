@@ -1,16 +1,40 @@
 import { $Path, State } from '@vorplex/core';
-import { build, initialize } from 'esbuild-wasm';
 import { JsDelivr } from '../npm/jsdelivr/jsdelivr.util';
 
+type BundlerRuntime = {
+    build: typeof import('esbuild-wasm').build;
+    initialize?: () => Promise<void>;
+};
+
 export class Bundler {
+
+    private static runtime?: BundlerRuntime;
+
+    public static use(runtime: BundlerRuntime): void {
+        Bundler.runtime = runtime;
+        Bundler.initialize[':state'] = undefined;
+    }
+
+    private static async getRuntime(): Promise<BundlerRuntime> {
+        if (!Bundler.runtime) {
+            const { build, initialize } = await import('esbuild-wasm');
+            Bundler.runtime = {
+                build,
+                initialize: () => initialize({
+                    wasmURL: $Path.join(JsDelivr.url, 'esbuild-wasm@0.25.12', 'esbuild.wasm'),
+                }),
+            };
+        }
+        return Bundler.runtime;
+    }
+
     private static async initialize() {
         const initialized: State<'initializing' | 'initialized'> = (Bundler.initialize[':state'] ??= new State());
         if (initialized.value === undefined) {
             initialized.update('initializing');
             try {
-                await initialize({
-                    wasmURL: $Path.join(JsDelivr.url, 'esbuild-wasm@0.25.12', 'esbuild.wasm'),
-                });
+                const runtime = await Bundler.getRuntime();
+                await runtime.initialize?.();
                 initialized.update('initialized');
             } catch (error) {
                 initialized.update(undefined);
@@ -27,7 +51,8 @@ export class Bundler {
         resolve: (event: { namespace: string; importerPath: string; importPath: string, relative: boolean }) => Promise<{ namespace: string } | { path?: string; content: string }>;
     }) {
         await Bundler.initialize();
-        const result = await build({
+        const runtime = await Bundler.getRuntime();
+        const result = await runtime.build({
             stdin: {
                 contents: options.script,
                 resolveDir: '/',
@@ -100,6 +125,7 @@ export class Bundler {
             minify: !options.sourcemaps,
             treeShaking: !options.sourcemaps,
             logLevel: 'silent',
+            write: false,
         });
         return result.outputFiles[0].text;
     }

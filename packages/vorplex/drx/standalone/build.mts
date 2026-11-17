@@ -2,6 +2,18 @@ import { build, type BuildOptions } from "esbuild";
 import { pathToFileURL } from "node:url";
 
 export const builds = {
+    cli: {
+        entryPoints: ["./standalone/cli.mts"],
+        outfile: "./dist/standalone/cli.js",
+        bundle: true,
+        platform: "node",
+        format: "esm",
+        target: "node22",
+        external: ["commander", "esbuild", "esbuild-wasm", "jsdom"],
+        minify: true,
+        sourcemap: false,
+        banner: { js: "#!/usr/bin/env node\nimport { createRequire } from 'node:module';\nconst require = createRequire(import.meta.url);" },
+    },
     drx: {
         entryPoints: ["./standalone/drx.ts"],
         outfile: "./dist/standalone/drx.js",

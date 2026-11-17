@@ -1,8 +1,11 @@
 {
     "name": "@vorplex/drx",
-    "version": "1.1.9",
+    "version": "1.1.10",
     "type": "module",
     "sideEffects": false,
+    "bin": {
+        "drx": "./dist/standalone/cli.js"
+    },
     "files": [
         "dist"
     ],
@@ -26,6 +29,7 @@
     },
     "scripts": {
         "build": "tsx standalone/build.mts && tsc -b tsconfig.build.json",
+        "compile": "tsx standalone/cli.mts compile",
         "test": "vitest run",
         "test:e2e": "playwright test"
     },
@@ -33,12 +37,15 @@
         "@vorplex/compiler": "workspace:*",
         "@vorplex/core": "workspace:*",
         "@vorplex/web": "workspace:*",
+        "commander": "workspace:*",
+        "esbuild": "workspace:*",
+        "jsdom": "workspace:*",
         "tslib": "workspace:*",
         "typescript": "workspace:*"
     },
     "devDependencies": {
         "@playwright/test": "workspace:*",
-        "esbuild": "workspace:*",
+        "@types/jsdom": "workspace:*",
         "tsx": "workspace:*",
         "vitest": "workspace:*"
     }
