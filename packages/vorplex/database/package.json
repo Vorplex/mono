@@ -1,6 +1,11 @@
 {
     "name": "@vorplex/database",
     "version": "1.1.10",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Vorplex/mono.git",
+        "directory": "packages/vorplex/database"
+    },
     "type": "module",
     "sideEffects": false,
     "files": [

@@ -1,0 +1,45 @@
+name: Publish
+
+# Stages every @vorplex package whose version is not on npm yet.
+# A maintainer then approves the release with 2FA on npmjs.com (Staged Packages).
+# Uses npm Trusted Publishing (OIDC), so no NPM_TOKEN secret is needed.
+# npm trusts this exact filename: renaming it breaks publishing.
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.29.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+
+      # The reference build can rewrite docs/reference.md, hence --no-git-checks.
+      - run: pnpm --filter "./packages/vorplex/**" stage publish --recursive --access public --no-git-checks
