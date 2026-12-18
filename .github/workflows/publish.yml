@@ -1,7 +1,6 @@
 name: Publish
 
-# Stages every @vorplex package whose version is not on npm yet.
-# A maintainer then approves the release with 2FA on npmjs.com (Staged Packages).
+# Publishes every @vorplex package whose version is not on npm yet.
 # Uses npm Trusted Publishing (OIDC), so no NPM_TOKEN secret is needed.
 # npm trusts this exact filename: renaming it breaks publishing.
 
@@ -42,4 +41,4 @@ jobs:
       - run: pnpm test
 
       # The reference build can rewrite docs/reference.md, hence --no-git-checks.
-      - run: pnpm --filter "./packages/vorplex/**" stage publish --recursive --access public --no-git-checks
+      - run: pnpm --filter "./packages/vorplex/**" publish --recursive --access public --no-git-checks
