@@ -289,7 +289,7 @@ export class DrxValidation {
             validateUrlValid(state: DrxDocumentState): DrxProblem[] {
                 const problems: DrxProblem[] = [];
                 for (const api of Object.values(state.apis)) {
-                    if (!api.url?.trim() || !DrxExpression.isLiteral(api.url)) continue;
+                    if (!api.url?.trim() || DrxExpression.containsExpression(api.url)) continue;
                     try {
                         new URL(api.url);
                     } catch {
@@ -406,7 +406,7 @@ export class DrxValidation {
                 for (const { attributes, target } of owners) {
                     for (const [name, value] of Object.entries(attributes)) {
                         if (name === 'class.' || name === 'style.') problems.push({ severity: 'error', code: 'DRX016', message: `Attribute "${name}" is missing a ${name === 'class.' ? 'class' : 'style property'} name after the "."`, target });
-                        else if ((name.startsWith('class.') || name.startsWith('style.')) && (!value?.trim() || !DrxExpression.isLiteral(value))) problems.push({ severity: 'error', code: 'DRX022', message: `Attribute "${name}" must be an expression without {{ }}, e.g. ${name}="isActive()"`, target });
+                        else if ((name.startsWith('class.') || name.startsWith('style.')) && (!value?.trim() || DrxExpression.containsExpression(value))) problems.push({ severity: 'error', code: 'DRX022', message: `Attribute "${name}" must be an expression without {{ }}, e.g. ${name}="isActive()"`, target });
                     }
                 }
                 return problems;
@@ -470,7 +470,7 @@ export class DrxValidation {
                 const problems: DrxProblem[] = [];
                 const libraries = DrxLibraries.getLinked(linked, state.app).map(library => library.id);
                 for (const instance of Object.values(state.componentInstances)) {
-                    if (!instance.component || !DrxExpression.isLiteral(instance.component)) continue;
+                    if (!instance.component || DrxExpression.containsExpression(instance.component)) continue;
                     const scope = DrxValidation.findTemplateScope(state, instance.id);
                     if (!scope || DrxComponent.find(linked, scope, instance.component)) continue;
                     const target: DrxProblemTarget = { type: NodeType.ComponentInstance, id: instance.id };
@@ -483,7 +483,7 @@ export class DrxValidation {
             validateAttributesDeclared(state: DrxDocumentState, linked: DrxDocumentState): DrxProblem[] {
                 const problems: DrxProblem[] = [];
                 for (const instance of Object.values(state.componentInstances)) {
-                    if (!instance.component || !DrxExpression.isLiteral(instance.component)) continue;
+                    if (!instance.component || DrxExpression.containsExpression(instance.component)) continue;
                     const scope = DrxValidation.findTemplateScope(state, instance.id);
                     const resolved = scope && DrxComponent.find(linked, scope, instance.component);
                     if (!resolved) continue;
@@ -508,7 +508,7 @@ export class DrxValidation {
             validatePageExists(state: DrxDocumentState): DrxProblem[] {
                 const pageNames = new Set(Object.values(state.pages).map(page => page.name));
                 return Object.values(state.pageContainers)
-                    .filter(container => container.page && DrxExpression.isLiteral(container.page) && !pageNames.has(container.page))
+                    .filter(container => container.page && !DrxExpression.containsExpression(container.page) && !pageNames.has(container.page))
                     .map(container => ({ severity: 'error' as const, code: 'DRX004', message: `Unknown page "${container.page}"`, target: { type: NodeType.PageContainer, id: container.id } }));
             }
         },
@@ -675,7 +675,7 @@ export class DrxValidation {
                 const attributes = (values: Record<string, string>, target: DrxProblemTarget) => {
                     for (const [name, value] of Object.entries(values)) {
                         if (/^on[a-z]+$/.test(name)) check(value ?? '', value ?? '', `handler ${name}`, target);
-                        else if (name.startsWith('class.') || name.startsWith('style.')) { if (DrxExpression.isLiteral(value)) expression(value, `expression in ${name}`, target); }
+                        else if (name.startsWith('class.') || name.startsWith('style.')) { if (!DrxExpression.containsExpression(value)) expression(value, `expression in ${name}`, target); }
                         else interpolation(value, `expression in ${name}`, target);
                     }
                 };

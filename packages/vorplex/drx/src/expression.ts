@@ -3,8 +3,8 @@ import { $Element } from '@vorplex/web';
 
 export class DrxExpression {
 
-    public static isLiteral(expression: string): boolean {
-        return expression != null && $String.matchDelimited(expression, ['{{', '}}']).every(segment => segment.type === 'text');
+    public static containsExpression(expression: string): boolean {
+        return expression == null || $String.matchDelimited(expression, ['{{', '}}']).some(segment => segment.type === 'match');
     }
 
     public static isLocal(expression: string): { name: string; path: string[]; call: boolean } | null {

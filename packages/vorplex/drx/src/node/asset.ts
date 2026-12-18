@@ -1,6 +1,7 @@
 import { $Id, $Path, $Url } from '@vorplex/core';
 import { DrxDom } from '../dom';
 import type { DrxDocumentState } from '../document';
+import { DrxExpression } from '../expression';
 import { NodeType } from './node-type';
 
 export type DrxAssetSource =
@@ -18,7 +19,13 @@ class DrxAssetClass {
     private static readonly urls = new Map<string, string>();
 
     public static isFileSource(src: string): boolean {
-        return !!src && !$Url.isAbsolute(src) && !/^[/#?]/.test(src) && !src.includes('{{');
+        return !!src && !$Url.isAbsolute(src) && !/^[/#?]/.test(src) && !DrxExpression.containsExpression(src);
+    }
+
+    public static isSafeUrl(url: string): boolean {
+        const normalized = (url ?? '').replace(/^[\u0000- ]+|[\u0000- ]+$/g, '').replace(/[\t\n\r]/g, '');
+        const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(normalized)?.[1].toLowerCase();
+        return !scheme || scheme === 'http' || scheme === 'https';
     }
 
     public static getFilePath(asset: DrxAsset): string | undefined {

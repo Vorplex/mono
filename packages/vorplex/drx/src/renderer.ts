@@ -521,7 +521,8 @@ export class DrxRenderer {
                 if (!asset) return typeof name === 'string' ? fallback?.[name] : undefined;
                 if (asset.source.type === 'external') {
                     const path = DrxAsset.getFilePath(asset);
-                    return path ? this.root.getFileUrl(path, asset.library) : asset.source.url;
+                    if (path) return this.root.getFileUrl(path, asset.library);
+                    return DrxAsset.isSafeUrl(asset.source.url) ? asset.source.url : undefined;
                 }
                 return DrxAsset.createUrl(asset.source.content ?? '', asset.source.mimeType ?? 'application/octet-stream');
             }
