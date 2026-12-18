@@ -58,13 +58,14 @@ export class DRX {
     }
 
     private static async resolve(drx: string, read: DrxImport, url?: string): Promise<DrxDocumentState> {
-        const resolveImports = async (drx: string, base: string): Promise<Document> => {
+        const resolveImports = async (drx: string, base: string, chain: string[] = []): Promise<Document> => {
             const dom = new DOMParser().parseFromString(drx, 'text/html');
             const imports = Array
                 .from(dom.body.querySelectorAll('x-import'))
                 .map(async element => {
                     const src = DrxDom.getRequiredAttribute(element, 'src');
                     const path = $Path.join(base, src);
+                    if (chain.includes(path)) throw new Error(`Circular import: ${[...chain, path].join(' -> ')}`);
                     const data = await read(DrxDocument.locate(path, url));
                     const content = await DRX.readText(data) ?? '';
                     if (path.endsWith('.ts')) {
@@ -77,7 +78,7 @@ export class DRX {
                         style.textContent = content;
                         element.replaceWith(style);
                     } else {
-                        const nested = await resolveImports(content, path.includes('/') ? $Path.getDirectory(path) : '');
+                        const nested = await resolveImports(content, path.includes('/') ? $Path.getDirectory(path) : '', [...chain, path]);
                         element.replaceWith(...Array.from(nested.body.childNodes));
                     }
                 });

@@ -1,17 +1,17 @@
 {
     "private": true,
     "name": "mono",
-    "version": "1.1.12",
+    "version": "1.1.13",
     "scripts": {
         "clean": "git clean -fdX",
-        "build:reference": "npx tsx .scripts/reference.mts",
+        "build:reference": "pnpm exec tsx .scripts/reference.mts",
         "build": "pnpm build:reference && pnpm -r --filter \"./packages/vorplex/**\" build",
         "test": "pnpm -r --filter \"./packages/vorplex/**\" test",
-        "version": "npx tsx .scripts/version.ts",
+        "version": "pnpm exec tsx .scripts/version.ts",
         "publish": "pnpm build && npm login && pnpm --filter \"./packages/vorplex/**\" publish --recursive --access public --no-git-checks",
-        "package-list": "npx tsx .scripts/package-list.mts",
-        "purge-cdn": "npx tsx .scripts/purge-cdn.mts",
-        "serve:drx": "npx tsx packages/vorplex/drx/standalone/serve.mts"
+        "package-list": "pnpm exec tsx .scripts/package-list.mts",
+        "purge-cdn": "pnpm exec tsx .scripts/purge-cdn.mts",
+        "serve:drx": "pnpm exec tsx packages/vorplex/drx/standalone/serve.mts"
     },
     "devDependencies": {
         "@types/jsdom": "workspace:*",
